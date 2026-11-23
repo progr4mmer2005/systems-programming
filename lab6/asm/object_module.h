@@ -59,12 +59,12 @@ vector<ModuleRecord> objectModule(Assembly& a) {
             record.waiting = !name.defined; records.push_back(record);
         }
         for (Symbol ref : section.extRefs) records.push_back({{"R", ref.name, "", "", ""}, ref.row});
+        for (Relocation relocation : section.relocations)
+            records.push_back({{"M", relocation.name, hexAddress(relocation.address), "", ""}, relocation.row});
         for (CodeLine line : section.code) {
             ModuleRecord record = {{"T", "", hexAddress(line.address), hexLength(line.size), line.code}, line.row};
             record.reserve = line.reserve; record.waiting = line.waiting; record.unresolved = line.unresolved; records.push_back(record);
         }
-        for (Relocation relocation : section.relocations)
-            records.push_back({{"M", relocation.name, hexAddress(relocation.address), "", ""}, relocation.row});
         records.push_back({{"E", "", hexAddress(section.entry), "", ""}, section.endRow});
     }
     return records;
