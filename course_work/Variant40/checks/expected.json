@@ -1,0 +1,72 @@
+﻿[
+  {
+    "id": "01",
+    "file": "MainCases\\01 Основной пример.txt",
+    "code": 0,
+    "output": "PROG1 START 100\nADD 2 3\nADD 2 9\nLOCAL1_OUTER_0: ADD 2 2\nJMP LOCAL1_OUTER_0\nADD A1 1\nEND",
+    "error": ""
+  },
+  {
+    "id": "02",
+    "file": "MainCases\\02 Повторный вызов.txt",
+    "code": 0,
+    "output": "PROG1 START 100\nADD 2 3\nADD 2 9\nLOCAL1_OUTER_0: ADD 2 2\nJMP LOCAL1_OUTER_0\nADD 0 0\nADD 1 9\nLOCAL1_OUTER_1: ADD 1 2\nJMP LOCAL1_OUTER_1\nADD A1 1\nEND",
+    "error": ""
+  },
+  {
+    "id": "03",
+    "file": "MainCases\\03 Именованные параметры.txt",
+    "code": 0,
+    "output": "PROG1 START 100\nADD 5 8\nADD 1 7\nADD 1 2\nEND",
+    "error": ""
+  },
+  {
+    "id": "04",
+    "file": "MainCases\\04 Вложенные условия.txt",
+    "code": 0,
+    "output": "PROG1 START 100\nADD R7 R8\nADD R10 R11\nEND",
+    "error": ""
+  },
+  {
+    "id": "05",
+    "file": "MainCases\\05 Присваивание и инкремент.txt",
+    "code": 0,
+    "output": "PROG1 START 100\nADD 5 3\nADD 6 1\nEND",
+    "error": ""
+  },
+  {
+    "id": "06",
+    "file": "MainCases\\06 Определение и вызов в IF.txt",
+    "code": 0,
+    "output": "PROG1 START 100\nADD 1 2\nADD 0 0\nEND",
+    "error": ""
+  },
+  {
+    "id": "07",
+    "file": "MainCases\\07 Ошибка области видимости.txt",
+    "code": 1,
+    "output": "",
+    "error": "Строка 7 «INNER». Макрос INNER не входит в область видимости вызывающей программы"
+  },
+  {
+    "id": "08",
+    "file": "MainCases\\08 Нет ENDIF.txt",
+    "code": 1,
+    "output": "",
+    "error": "Строка 5 «MEND». Отсутствует директива ENDIF"
+  },
+  {
+    "id": "09",
+    "file": "MainCases\\09 Нет MEND.txt",
+    "code": 1,
+    "output": "",
+    "error": "Строка 21 «END». Неверное количество директив MACRO/MEND"
+  },
+  {
+    "id": "10",
+    "file": "MainCases\\10 Неизвестная ссылка.txt",
+    "code": 1,
+    "output": "",
+    "error": "Строка 3 «ADD $Z 3». Неизвестная переменная или параметр: $Z. Вызов в строке 5 «MAC»."
+  }
+]
