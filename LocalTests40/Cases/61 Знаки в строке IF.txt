@@ -1,0 +1,10 @@
+PROG1 START 100
+MAC MACRO P=
+IF $P == C'Hello! a=b  x > y'
+ADD 1 1
+ELSE
+ADD 0 0
+ENDIF
+MEND
+MAC P=C'Hello! a=b  x > y'
+END

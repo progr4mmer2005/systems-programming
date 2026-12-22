@@ -1,0 +1,2 @@
+L: PROG START 100
+END

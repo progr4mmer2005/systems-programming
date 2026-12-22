@@ -1,0 +1,6 @@
+PROG1 START 100
+m macro p=2
+add $p 1
+mend
+M P=3
+END

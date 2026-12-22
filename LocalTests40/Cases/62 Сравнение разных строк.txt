@@ -1,0 +1,8 @@
+PROG1 START 100
+MAC MACRO
+IF C'x > y' != C'x>y'
+ADD 2 3
+ENDIF
+MEND
+MAC
+END
