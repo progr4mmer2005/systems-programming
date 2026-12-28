@@ -16,7 +16,9 @@ namespace SystemSoftware.Interface
         /// Объект визуального приложения, которое будет реализовывать логику макропроцессора.
         /// </summary>
         private VisualApp _program;
-        private bool prepareFlag = false;
+        private bool targetSecond, targetEnd, failed;
+        private int targetSteps, activeLine;
+        private Panel sourceMargin;
 
         private static readonly Color Ink = Color.FromArgb(34, 55, 67);
         private static readonly Color Accent = Color.FromArgb(25, 99, 99);
@@ -97,6 +99,7 @@ namespace SystemSoftware.Interface
                 box.ScrollBars = ScrollBars.Both;
                 var margin = new Panel { Parent = box.Parent, Location = box.Location,
                     Width = 38, Height = box.Height, BackColor = BackColor };
+                if (box == tbSourceCode) sourceMargin = margin;
                 if (box == tbError) margin.Anchor = AnchorStyles.Left | AnchorStyles.Bottom;
                 box.Left += margin.Width;
                 box.Width -= margin.Width;
@@ -110,9 +113,12 @@ namespace SystemSoftware.Interface
                         if (index < 0 || index >= box.TextLength) break;
                         int y = box.GetPositionFromCharIndex(index).Y + box.Top - margin.Top;
                         if (y >= margin.Height) break;
+                        bool current = box == tbSourceCode && line + 1 == activeLine;
+                        if (current)
+                            e.Graphics.FillRectangle(Brushes.Teal, 0, y, margin.Width, box.Font.Height);
                         TextRenderer.DrawText(e.Graphics, (line + 1).ToString(), box.Font,
                             new Rectangle(0, y, margin.Width - 3, box.Font.Height + 2),
-                            Color.SlateGray, TextFormatFlags.Right | TextFormatFlags.NoPadding);
+                            current ? Color.White : Color.SlateGray, TextFormatFlags.Right | TextFormatFlags.NoPadding);
                     }
                 };
                 var watcher = new ScrollWatcher(margin);
@@ -140,6 +146,8 @@ namespace SystemSoftware.Interface
         {
             InitializeComponent();
             StyleForm();
+            btnNextStep.Text = "По шагам";
+            tbSourceCode.TextChanged += SourceEdited;
             btn_save.Enabled = false;
 
         }
@@ -149,118 +157,73 @@ namespace SystemSoftware.Interface
         /// </summary>
         private void OnNextStep(object sender, EventArgs e)
         {
-            Action HandleError = delegate ()
-            {
-                tbSourceCode.ReadOnly = true;
-                SetButtonsDisabled();
-                btnRefreshAll.Enabled = true;
-                btnFirstRun.Enabled = false;
-                _program.PrintTmo(dgvTmo);
-                _program.PrintVariablesTable(dgvVariables);
-            };
-            tbSourceCode.ReadOnly = true;
-            if (!prepareFlag)
-            {
-                var sourceCodeText = tbSourceCode.Text.Split('\n');
-                _program = new VisualApp(sourceCodeText);
-                prepareFlag = true;
-            }
-
-            try {
-                btnFirstRun.Enabled = false;
-                button1.Enabled = false;
-                btnRefreshAll.Enabled = true;
-                if (this._program.SourceCode.SourceCodeLines.Count == 0)
-                {
-                    throw new CustomException("Исходный текст должен содержать хотя бы одну строку");
-                }
-                if (this._program.Index == 0)
-                {
-                    this.tbError.Clear();
-                }
-                if (((this._program.Index + 1) == this._program.SourceCode.SourceCodeLines.Count) && this._program.Mode)
-                {
-                    this.btnNextStep.Enabled = false;
-                }
-                if (!this._program.Mode)
-                {
-                    this._program.NextFirstStep();
-                    _program.PrintTmo(dgvTmo);
-                }
-                else
-                {
-                    this._program.NextSecondStep(tbAssemblerCode);
-                    _program.PrintAssemblerCode(tbAssemblerCode);
-                    btn_save.Enabled = _program.Index == _program.SourceCode.SourceCodeLines.Count;
-                    _program.PrintVariablesTable(dgvVariables);
-                    _program.PrintTmo(dgvTmo);
-                }
-            }
-            catch (CustomException ex)
-            {
-                tbError.Text = ex.Message;
-                HandleError();
-            }
-            catch (Exception)
-            {
-                tbError.Text = "Произошла ошибка при попытке совершить следующий шаг программы";
-                HandleError();
-            }
+            EnsureProgram();
+            RunTo(_program.Mode, false, _program.Index + 1);
         }
 
-        /// <summary>
-        /// Первый проход
-        /// </summary>
+        private void EnsureProgram()
+        {
+            if (_program == null) _program = new VisualApp(tbSourceCode.Lines);
+        }
+
         private void OnFirstRun(object sender, EventArgs e)
         {
-            tbSourceCode.ReadOnly = true;
-            btnFirstRun.Enabled = false;
-            btnNextStep.Enabled = false;
-            btnRefreshAll.Enabled = true;
-
-            if (!prepareFlag)
-            {
-                var sourceCodeText = tbSourceCode.Text.Split('\n');
-                _program = new VisualApp(sourceCodeText);
-                prepareFlag = true;
-            }
-
-            button1.Enabled = true;
-            while (true)
-            {
-                if (string.IsNullOrEmpty(this.tbError.Text))
-                {
-                    if (!_program.Mode)
-                    {
-                        OnNextStep(sender, e);
-                        continue;
-                    }
-                    this.button1.Enabled = true;
-                }
-                return;
-            }
-
+            RunTo(false, true, 0);
         }
 
-        /// <summary>
-        /// Второй проход
-        /// </summary>
         private void OnSecRun(object sender, EventArgs e)
         {
+            RunTo(true, true, 0);
+        }
 
-            btnFirstRun.Enabled = false;
-            btnNextStep.Enabled = false;
-            btnRefreshAll.Enabled = true;
-            button1.Enabled = false;
-            while (true)
+        private void SourceEdited(object sender, EventArgs e)
+        {
+            if (_program == null) return;
+            _program = null;
+            RunTo(targetSecond, targetEnd, targetSteps);
+        }
+
+        private void RunTo(bool second, bool finish, int steps)
+        {
+            targetSecond = second;
+            targetEnd = finish;
+            targetSteps = steps;
+            failed = false;
+            activeLine = 0;
+            tbError.Clear();
+            try
             {
-                bool flag = !string.IsNullOrEmpty(this.tbError.Text);
-                if (flag || (!this._program.Mode || ((this._program.Index == this._program.SourceCode.SourceCodeLines.Count) && this._program.Mode)))
+                EnsureProgram();
+                var lines = _program.SourceCode.SourceCodeLines;
+                if (lines.Count == 0) throw new CustomException("Исходный текст пуст");
+                while (!_program.Mode && (second || finish || _program.Index < steps))
                 {
-                    return;
+                    activeLine = lines[_program.Index].LineNumber;
+                    _program.NextFirstStep();
                 }
-                this.OnNextStep(sender, e);
+                while (second && _program.Index < lines.Count && (finish || _program.Index < steps))
+                {
+                    activeLine = lines[_program.Index].LineNumber;
+                    _program.NextSecondStep(tbAssemblerCode);
+                }
             }
+            catch (Exception ex)
+            {
+                failed = true;
+                tbError.Text = ex.Message;
+                if (ex is CustomException error && error.LineNumber > 0) activeLine = error.LineNumber;
+            }
+            bool done = !failed && _program.Mode && _program.Index == _program.SourceCode.SourceCodeLines.Count;
+            _program.PrintAssemblerCode(tbAssemblerCode);
+            _program.PrintTmo(dgvTmo);
+            _program.PrintVariablesTable(dgvVariables);
+            btn_save.Enabled = done;
+            btnFirstRun.Enabled = !failed && !_program.Mode;
+            button1.Enabled = !failed && _program.Mode && !done;
+            btnNextStep.Enabled = !failed && !done;
+            btnRefreshAll.Enabled = true;
+            btnNextStep.Text = "Следующий шаг";
+            sourceMargin.Invalidate();
         }
 
         #region Загрузка, сброс и сохранение данных
@@ -302,17 +265,20 @@ namespace SystemSoftware.Interface
         /// </summary>
         private void OnRefreshAll(object sender, EventArgs e)
         {
-            prepareFlag = false;
+            _program = null;
+            activeLine = targetSteps = 0;
+            targetEnd = targetSecond = failed = false;
+            sourceMargin.Invalidate();
+            btnNextStep.Text = "По шагам";
             btn_save.Enabled = false;
 
             tbError.Clear();
             tbAssemblerCode.Clear();
-            if (_program != null)
             {
                 VariablesStorage.Refresh();
                 MacrosStorage.Refresh();
-                _program.PrintTmo(dgvTmo);
-                _program.PrintVariablesTable(dgvVariables);
+                dgvTmo.Rows.Clear();
+                dgvVariables.Rows.Clear();
             }
 
             SetButtonsDisabled(false);
@@ -333,6 +299,7 @@ namespace SystemSoftware.Interface
                 try
                 {
                     string text = File.ReadAllText(ofd.FileName);
+                    _program = null;
                     tbSourceCode.Text = text;
                     tbInputFile.Text = ofd.FileName;
                     OnRefreshAll(sender, e);
