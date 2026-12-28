@@ -69,6 +69,7 @@ namespace SystemSoftware
                 IsSecondRunEnded = false;
                 IsProcessingEnded = false;
                 Index = 0;
+                lastIndex = -1;
                 Mode = false;
                 if (SourceCode.SourceCodeLines.Count == 0) throw new CustomException("Пустой входной файл");
             }
@@ -82,9 +83,14 @@ namespace SystemSoftware
         /// <summary>
         /// Обработать очередную строку программы.
         /// </summary>
+        private int lastIndex = -1;
+        private int lastPass;
+
         public void NextStep()
         {
             if (IsProcessingEnded) return;
+            lastIndex = Index;
+            lastPass = Mode ? 2 : 1;
             CodeEntity line = SourceCode.SourceCodeLines[Index];
             try
             {
@@ -111,6 +117,47 @@ namespace SystemSoftware
                 Console.WriteLine(ex is CustomException ? ex.Message :
                     $"Строка {line.LineNumber} «{line.SourceString}». {ex.Message}");
             }
+        }
+
+        public void NextStepWithTrace()
+        {
+            if (IsProcessingEnded) return;
+            NextStep();
+            PrintStep();
+        }
+
+        public void PrintStep()
+        {
+            var lines = SourceCode.SourceCodeLines;
+            int current = Math.Max(lastIndex, 0);
+            Console.WriteLine($"Проход: {(lastIndex < 0 ? 1 : lastPass)}");
+            Console.WriteLine($"Номер строки: {lines[current].LineNumber}");
+            Console.WriteLine();
+            int first = Math.Max(0, current - 1);
+            int last = Math.Min(lines.Count - 1, current + 1);
+            var rows = lines.Skip(first).Take(last - first + 1)
+                .Select(line => SourceStrings[line.LineNumber - 1].Replace("\t", "    ")).ToArray();
+            int width = rows.Max(row => row.Length) + 4;
+            for (int i = first; i <= last; i++)
+            {
+                string note = "";
+                if (i == lastIndex)
+                    note = IsProcessingEnded && !IsSecondRunEnded ? "<- ошибка шага" : "<- шаг был выполнен";
+                else if (!IsProcessingEnded && i == Index)
+                    note = "<- следующий шаг";
+                bool highlight = i == lastIndex && !Console.IsOutputRedirected;
+                var previous = Console.ForegroundColor;
+                try
+                {
+                    if (highlight) Console.ForegroundColor = Console.BackgroundColor == ConsoleColor.White
+                        ? ConsoleColor.DarkBlue : ConsoleColor.Cyan;
+                    string row = rows[i - first];
+                    Console.WriteLine(note.Length == 0 ? row : row.PadRight(width) + note);
+                }
+                finally { if (highlight) Console.ForegroundColor = previous; }
+            }
+            if (lastPass == 1 && Mode && Index == 0 && lastIndex >= 0)
+                Console.WriteLine($"Следующий шаг: проход 2, строка {lines[0].LineNumber}.");
         }
 
         public void FirstRun()
@@ -152,16 +199,17 @@ namespace SystemSoftware
             var s = Separator.Bracket;
             var t = Separator.Space + Separator.Space;
             return
-                $"1{s}{t}{ConsoleMessages.Menu_NextStep}{n}" +
-                $"2{s}{t}{ConsoleMessages.Menu_FirstRun}{n}" +
-                $"3{s}{t}{ConsoleMessages.Menu_SecondRun}{n}" +
-                $"4{s}{t}{ConsoleMessages.Menu_PrintSourceCode}{n}" +
-                $"5{s}{t}{ConsoleMessages.Menu_PrintAssemblerCode}{n}" +
-                $"6{s}{t}{ConsoleMessages.Menu_PrintVariablesTable}{n}" +
-                $"7{s}{t}{ConsoleMessages.Menu_PrintMacrosTable}{n}" +
-                $"8{s}{t}{ConsoleMessages.Menu_SaveAssemblerCodeIntoFile}{n}" +
-                $"9{s}{t}{ConsoleMessages.Menu_Refresh}{n}" +
-                $"0{s}{t}Распечатать таблицу имен макросов{n}" +
+                $"1{s}{t}Шаг вперед{n}" +
+                $"2{s}{t}Просмотреть текущий шаг{n}" +
+                $"3{s}{t}{ConsoleMessages.Menu_FirstRun}{n}" +
+                $"4{s}{t}{ConsoleMessages.Menu_SecondRun}{n}" +
+                $"5{s}{t}{ConsoleMessages.Menu_PrintSourceCode}{n}" +
+                $"6{s}{t}{ConsoleMessages.Menu_PrintAssemblerCode}{n}" +
+                $"7{s}{t}{ConsoleMessages.Menu_PrintVariablesTable}{n}" +
+                $"8{s}{t}{ConsoleMessages.Menu_PrintMacrosTable}{n}" +
+                $"9{s}{t}{ConsoleMessages.Menu_SaveAssemblerCodeIntoFile}{n}" +
+                $"10{s}{t}{ConsoleMessages.Menu_Refresh}{n}" +
+                $"11{s}{t}Распечатать таблицу имен макросов{n}" +
                 $"q{s}{t}{ConsoleMessages.Menu_Exit}{n}";
         }
 

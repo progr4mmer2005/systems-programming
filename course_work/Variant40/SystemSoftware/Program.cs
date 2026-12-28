@@ -64,18 +64,20 @@ namespace SystemSoftware
                     {
                         switch (ch)
                         {
+                            case "2":
+                                program.PrintStep();
+                                break;
                             case "1":
                                 if (!program.IsProcessingEnded)
                                 {
-                                    Helpers.WriteInConsole(ConsoleMessages.StepExecuted);
-                                    program.NextStep();
+                                    program.NextStepWithTrace();
                                 }
                                 else
                                 {
                                     Helpers.WriteInConsole(ConsoleMessages.ApplicationRunEnded);
                                 }
                                 break;
-                            case "3":
+                            case "4":
                                 if (!program.IsProcessingEnded)
                                 {
                                     program.SecondRun();
@@ -86,7 +88,7 @@ namespace SystemSoftware
                                     Helpers.WriteInConsole(ConsoleMessages.ApplicationRunEnded);
                                 }
                                 break;
-                            case "2":
+                            case "3":
                                 if (program.IsProcessingEnded)
                                 {
                                     Helpers.WriteInConsole(ConsoleMessages.ApplicationRunEnded);
@@ -98,7 +100,7 @@ namespace SystemSoftware
                                     Console.WriteLine();
                                 }
                                 break;
-                            case "4":
+                            case "5":
                                 Helpers.WriteInConsole(ConsoleMessages.Menu_PrintSourceCode);
                                 foreach (string str in program.SourceStrings)
                                 {
@@ -106,34 +108,34 @@ namespace SystemSoftware
                                 }
                                 Console.WriteLine();
                                 break;
-                            case "5":
+                            case "6":
                                 Helpers.WriteInConsole(ConsoleMessages.Menu_PrintAssemblerCode);
                                 program.PrintAssemblerCode();
                                 Console.WriteLine();
                                 break;
-                            case "6":
+                            case "7":
                                 Helpers.WriteInConsole(ConsoleMessages.Menu_PrintVariablesTable);
                                 program.PrintVariablesTable();
                                 Console.WriteLine();
                                 break;
-                            case "7":
+                            case "8":
                                 Helpers.WriteInConsole(ConsoleMessages.Menu_PrintMacrosTable);
                                 program.PrintTmo();
                                 Console.WriteLine();
                                 break;
-                            case "9":
+                            case "10":
                                 Helpers.WriteInConsole(ConsoleMessages.ApplicationRefreshed);
                                 Environment.ExitCode = 0;
                                 program = new ConsoleProgram(args);
                                 Console.WriteLine();
                                 break;
 
-                            case "0":
+                            case "11":
                                 Helpers.WriteInConsole("Распечатать таблицу имен макросов");
                                 program.PrintMacroNameTable();
                                 Console.WriteLine();
                                 break;
-                            case "8":
+                            case "9":
                                 if (!program.IsSecondRunEnded)
                                 {
                                     Environment.ExitCode = 1;

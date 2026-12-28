@@ -14,7 +14,7 @@ namespace SystemSoftware.Common
         public static readonly string[] MacroGenerationDirectives = { "START", "END", "MACRO", "MEND" };
         public static readonly string[] ConditionDirectives = { Directives.If, Directives.Else, Directives.EndIf };
         public static readonly string[] VariableDirectives = { Directives.Variable, Directives.Set, Directives.Increment };
-        public static readonly string[] Keywords = { "ADD", "SAVER1", "SAVER2", "LOADR1", "JMP" };
+        public static readonly string[] Keywords = { "ADD", "MOV", "SUB", "CMP", "JE", "JNE", "SAVER1", "SAVER2", "LOADR1", "JMP" };
         public static readonly string[] AllKeywords = MacroGenerationDirectives.Concat(ConditionDirectives).Concat(VariableDirectives).Concat(Keywords).ToArray();
         // Внутри кавычек знаки сравнения и пробелы являются частью значения.
         private const string ValuePattern = @"(?:[CX]?'(?:[^']|'')*'|[^\s'!=<>]+)";

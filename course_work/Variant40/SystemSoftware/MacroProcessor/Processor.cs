@@ -404,9 +404,9 @@ namespace SystemSoftware.MacroProcessor
                 throw new CustomException($"Для {op} допустимо не более одного операнда");
             if (op == "END" && args.Count > 1)
                 throw new CustomException("END допускает не более одного операнда");
-            if (op == "ADD" && args.Count != 2)
-                throw new CustomException("Для ADD нужны два операнда");
-            if (op.In("JMP", "WORD", "RESB", "RESW") && args.Count != 1)
+            if (op.In("ADD", "MOV", "SUB", "CMP") && args.Count != 2)
+                throw new CustomException($"Для {op} нужны два операнда");
+            if (op.In("JMP", "JE", "JNE", "WORD", "RESB", "RESW") && args.Count != 1)
                 throw new CustomException($"Для {op} нужен один операнд");
             // Метка объявления уже отделена. В литералах двоеточие является частью текста.
             if (Helpers.IsKeyWord(op) || Helpers.IsAssemblerDirective(op) || op == "END")

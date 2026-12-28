@@ -116,7 +116,7 @@
     <value>Состояние сброшено</value>
   </data>
   <data name="ApplicationRunEnded" xml:space="preserve">
-    <value>Обработка завершена. Для сброса состояния используйте команду 9</value>
+    <value>Обработка завершена. Для сброса состояния используйте команду 10</value>
   </data>
   <data name="ErrorPrefix" xml:space="preserve">
     <value>Ошибка:</value>

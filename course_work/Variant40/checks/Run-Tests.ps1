@@ -26,7 +26,7 @@ try {
             $si.Arguments = '-input_file "' + $file + '" -output_file "' + $outPath + '"'
             [void]$proc.Start()
             $read = $proc.StandardOutput.ReadToEndAsync()
-            foreach ($key in @('2','3','8','q')) { $proc.StandardInput.WriteLine($key) }
+            foreach ($key in @('3','4','9','q')) { $proc.StandardInput.WriteLine($key) }
             $proc.StandardInput.Close()
             if (-not $proc.WaitForExit(15000)) {
                 $proc.Kill()
