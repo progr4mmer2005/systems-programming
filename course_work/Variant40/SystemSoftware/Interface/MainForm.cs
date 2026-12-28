@@ -1,4 +1,6 @@
-﻿using System;
+﻿using System.Drawing;
+using System.Runtime.InteropServices;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -16,9 +18,128 @@ namespace SystemSoftware.Interface
         private VisualApp _program;
         private bool prepareFlag = false;
 
+        private static readonly Color Ink = Color.FromArgb(34, 55, 67);
+        private static readonly Color Accent = Color.FromArgb(25, 99, 99);
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keys)
+        {
+            if (keys == Keys.Tab && tbSourceCode.Focused && !tbSourceCode.ReadOnly)
+            {
+                tbSourceCode.SelectedText = "    ";
+                return true;
+            }
+            return base.ProcessCmdKey(ref msg, keys);
+        }
+
+        private void StyleForm()
+        {
+            BackColor = Color.FromArgb(235, 241, 242);
+            ForeColor = Ink;
+            int top = groupBox1.Top;
+            groupBox2.Height += groupBox2.Top - top;
+            groupBox3.Height += groupBox3.Top - top;
+            groupBox2.Top = groupBox3.Top = top;
+            dgvVariables.Height = groupBox2.ClientSize.Height - dgvVariables.Top - top;
+            tbAssemblerCode.Height = groupBox3.ClientSize.Height - tbAssemblerCode.Top - top;
+            int footer = btnNextStep.Bottom + top;
+            var caption = new Label { Text = "Диагностика", AutoSize = true,
+                Location = new Point(groupBox1.Left, footer), Parent = this };
+            tbError.SetBounds(groupBox1.Left, caption.Bottom + 2,
+                ClientSize.Width - 2 * groupBox1.Left, Font.Height * 7 + SystemInformation.HorizontalScrollBarHeight + 8);
+            ClientSize = new Size(ClientSize.Width, tbError.Bottom + top);
+            tbError.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
+            caption.Anchor = AnchorStyles.Left | AnchorStyles.Bottom;
+            MinimumSize = Size;
+            foreach (var group in new[] { groupBox1, groupBox2, groupBox3 })
+            {
+                group.BackColor = Color.White;
+                group.ForeColor = Ink;
+            }
+            foreach (var button in new[] { btn_load_file, btn_save, btnRefreshAll,
+                                           btnFirstRun, button1, btnNextStep })
+            {
+                button.FlatStyle = FlatStyle.Flat;
+                button.FlatAppearance.BorderSize = 0;
+                button.BackColor = button.Enabled ? Accent : Color.Gainsboro;
+                button.EnabledChanged += (sender, e) =>
+                    button.BackColor = button.Enabled ? Accent : Color.Gainsboro;
+                button.ForeColor = Color.White;
+            }
+            foreach (var grid in new[] { dgvTmo, dgvVariables })
+            {
+                grid.EnableHeadersVisualStyles = false;
+                grid.BackgroundColor = Color.White;
+                grid.BorderStyle = BorderStyle.None;
+                grid.GridColor = BackColor;
+                grid.RowHeadersVisible = true;
+                grid.RowHeadersWidth = 45;
+                grid.ColumnHeadersDefaultCellStyle.BackColor = Ink;
+                grid.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
+                grid.DefaultCellStyle.SelectionBackColor = Accent;
+                grid.AlternatingRowsDefaultCellStyle.BackColor = BackColor;
+                grid.RowHeadersDefaultCellStyle.BackColor = BackColor;
+                grid.RowPostPaint += (sender, e) =>
+                {
+                    var r = new Rectangle(e.RowBounds.Left, e.RowBounds.Top,
+                                          grid.RowHeadersWidth - 5, e.RowBounds.Height);
+                    e.Graphics.FillRectangle(SystemBrushes.Control, r);
+                    TextRenderer.DrawText(e.Graphics, (e.RowIndex + 1).ToString(),
+                        grid.Font, r, Color.SlateGray,
+                        TextFormatFlags.Right | TextFormatFlags.VerticalCenter);
+                };
+            }
+            foreach (var box in new[] { tbSourceCode, tbAssemblerCode, tbError })
+            {
+                box.Font = new Font("Consolas", 10);
+                box.BackColor = Color.White;
+                box.ForeColor = Ink;
+                box.WordWrap = false;
+                box.ScrollBars = ScrollBars.Both;
+                var margin = new Panel { Parent = box.Parent, Location = box.Location,
+                    Width = 38, Height = box.Height, BackColor = BackColor };
+                if (box == tbError) margin.Anchor = AnchorStyles.Left | AnchorStyles.Bottom;
+                box.Left += margin.Width;
+                box.Width -= margin.Width;
+                margin.Paint += (sender, e) =>
+                {
+                    int first = (int)SendMessage(box.Handle, 0xCE, IntPtr.Zero, IntPtr.Zero);
+                    int count = (int)SendMessage(box.Handle, 0xBA, IntPtr.Zero, IntPtr.Zero);
+                    for (int line = first; line < count; line++)
+                    {
+                        int index = box.GetFirstCharIndexFromLine(line);
+                        if (index < 0 || index >= box.TextLength) break;
+                        int y = box.GetPositionFromCharIndex(index).Y + box.Top - margin.Top;
+                        if (y >= margin.Height) break;
+                        TextRenderer.DrawText(e.Graphics, (line + 1).ToString(), box.Font,
+                            new Rectangle(0, y, margin.Width - 3, box.Font.Height + 2),
+                            Color.SlateGray, TextFormatFlags.Right | TextFormatFlags.NoPadding);
+                    }
+                };
+                var watcher = new ScrollWatcher(margin);
+                box.HandleCreated += (sender, e) => watcher.AssignHandle(box.Handle);
+                if (box.IsHandleCreated) watcher.AssignHandle(box.Handle);
+                box.TextChanged += (sender, e) => margin.Invalidate();
+            }
+        }
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr SendMessage(IntPtr handle, int message, IntPtr w, IntPtr l);
+
+        private sealed class ScrollWatcher : NativeWindow
+        {
+            private readonly Panel margin;
+            internal ScrollWatcher(Panel margin) { this.margin = margin; }
+            protected override void WndProc(ref Message message)
+            {
+                base.WndProc(ref message);
+                if (message.Msg == 15 && !margin.IsDisposed) margin.Invalidate();
+            }
+        }
+
         public MainForm()
         {
             InitializeComponent();
+            StyleForm();
             btn_save.Enabled = false;
 
         }
@@ -281,3 +402,4 @@ namespace SystemSoftware.Interface
 
     }
 }
+
